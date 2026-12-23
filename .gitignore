@@ -1,0 +1,17 @@
+# Local runtime state and credentials
+/data/
+/env/
+.env
+.env.*
+!.env.example
+
+# Local-only operator helpers and vendor extraction artifacts
+/scripts/
+/vendor/_*.txt
+
+# Local scratch and editor/OS files
+/.scratch/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

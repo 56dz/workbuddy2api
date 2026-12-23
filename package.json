@@ -1,0 +1,34 @@
+{
+  "name": "wb2api",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Self-hosted WorkBuddy gateway for OpenAI Chat Completions, Responses and Anthropic Messages, with account pooling, model routing and a local Chinese admin console.",
+  "license": "GPL-3.0-only",
+  "author": "56dz",
+  "homepage": "https://github.com/56dz/workbuddy2api#readme",
+  "bugs": {
+    "url": "https://github.com/56dz/workbuddy2api/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/56dz/workbuddy2api.git"
+  },
+  "keywords": [
+    "workbuddy",
+    "llm-gateway",
+    "openai-compatible",
+    "anthropic-api",
+    "responses-api",
+    "model-router",
+    "self-hosted"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/main.mjs",
+    "test": "node test/all.mjs"
+  },
+  "dependencies": {}
+}

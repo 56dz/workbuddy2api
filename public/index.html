@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#f4f4f4">
+  <title>wb2api · 模型网关</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <section id="login" class="login" hidden>
+    <div class="login-card">
+      <div class="brand"><span class="brand-mark">W</span><span>wb2api</span></div>
+      <p class="eyebrow">SELF-HOSTED MODEL GATEWAY</p>
+      <h1>欢迎回来。</h1>
+      <p class="subtitle">登录后管理 WorkBuddy 账号、密钥和模型路由。</p>
+      <form id="login-form" class="stack">
+        <label for="admin-password">管理密码</label>
+        <input id="admin-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="输入首次登录或已设置的管理密码">
+        <p class="hint">首次登录可用部署时生成的密码，或环境变量 WB2API_ADMIN_PASSWORD。请登录后尽快修改。</p>
+        <button class="primary wide" type="submit">进入控制台 <span aria-hidden="true">→</span></button>
+      </form>
+      <p id="login-error" class="alert" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <div id="app" class="app" hidden>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">W</span><span>wb2api</span></div>
+      <p class="aside-label">控制台</p>
+      <nav id="tabs" aria-label="控制台导航">
+        <button data-tab="overview" class="nav-active"><span aria-hidden="true">↗</span> 总览</button>
+        <button data-tab="accounts"><span aria-hidden="true">◎</span> 账号与模型</button>
+        <button data-tab="keys"><span aria-hidden="true">♧</span> API 密钥</button>
+        <button data-tab="settings"><span aria-hidden="true">⚙</span> 设置与路由</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div id="health" class="status-line"><i></i><span>服务正常</span></div>
+        <button id="logout" class="link">退出登录 <span aria-hidden="true">↗</span></button>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><p class="eyebrow">MODEL GATEWAY / CONSOLE</p><h1 id="page-title">总览</h1></div>
+        <div class="top-actions"><span id="last-updated" class="muted"></span><button id="refresh" class="ghost" type="button">刷新</button><button id="change-password" class="ghost" type="button">修改密码</button></div>
+      </header>
+      <p id="global-message" class="alert" role="status" hidden></p>
+      <div id="notice" class="alert info" role="status" hidden></div>
+
+      <section id="tab-overview" data-panel="overview" class="panel">
+        <div class="hero">
+          <div><span class="badge">LOCAL-FIRST</span><h2>一个网关，<br>连接你的模型。</h2><p>在这里管理上游账号、路由规则与客户端密钥。</p></div>
+          <div class="hero-orb" aria-hidden="true">W</div>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <div class="two-column">
+          <article class="card"><div class="card-heading"><h2>快速连接</h2><span class="pill">OpenAI / Anthropic</span></div><p class="muted">复制服务地址与网关密钥后即可在客户端中使用。</p><div class="endpoint"><code id="origin"></code><button class="ghost small" data-copy="origin">复制</button></div><div id="quick-start"><p class="muted">当前未配置模型。在「账号与模型」中添加 WorkBuddy 账号，然后启用模型。</p></div></article>
+          <article class="card"><div class="card-heading"><h2>最近记录</h2><button class="link" data-tab="keys">管理密钥 →</button></div><div id="history"></div></article>
+        </div>
+      </section>
+
+      <section id="tab-accounts" data-panel="accounts" class="panel" hidden>
+        <div class="section-heading"><div><h2>账号池</h2><p class="muted">连接 WorkBuddy 账号，仅在浏览器中完成登录授权。</p></div><button id="add-account" class="primary">＋ 添加 WorkBuddy 账号</button></div>
+        <div id="accounts"></div>
+      </section>
+
+      <section id="tab-keys" data-panel="keys" class="panel" hidden>
+        <div class="section-heading"><div><h2>API 密钥</h2><p class="muted">密钥用于调用 /v1 网关接口。完整密钥仅在生成时显示一次。</p></div><button id="new-key" class="primary">＋ 创建密钥</button></div>
+        <div id="keys"></div>
+        <article class="card"><div class="section-heading"><div><h2>智能检索</h2><p class="muted">返回带来源的参考内容，不会自动插入聊天请求。</p></div><label class="toggle-row"><span>启用检索功能</span><input id="enable-searchAgent" class="toggle" type="checkbox" disabled aria-label="启用检索功能"></label></div><button class="primary" id="start-searchAgent" type="button">设置并启用</button></article>
+        <form id="search-form" class="stack" hidden>
+          <div class="section-heading"><div><h2>联网检索</h2><p class="muted">结果作为参考，不会自动插入聊天请求。请验证引用及内容。</p></div></div>
+          <article class="card"><label for="search-query">检索内容</label><input id="search-query" maxlength="5000" required placeholder="输入要搜索的问题或关键词"><div class="inline-controls"><button id="search-submit" class="primary" type="submit">开始检索</button></div><div id="search-result" role="status"><p class="muted">当前使用挂载地址下的 /v1/web/search 接口。</p></div></article>
+        </form>
+        <article class="card"><div class="section-heading"><div><h2>媒体生成</h2><p class="muted">图片或视频生成可能消耗上游积分。上传的内容只发送到所选账号的输出接口。</p></div><label class="toggle-row"><span>启用媒体功能</span><input id="enable-media" class="toggle" type="checkbox" disabled aria-label="启用媒体功能"></label></div><button class="primary" id="start-media" type="button">设置并启用</button></article>
+        <form id="media-form" class="stack" hidden>
+          <div class="section-heading"><div><h2>图像与视频</h2><p class="muted">使用当前默认账号。提交前请确认积分消耗。</p></div><button id="media-catalog" class="ghost" type="button">查看可用模型</button></div>
+          <article class="card">
+            <div class="form-grid"><div><label for="media-model">媒体模型</label><select id="media-model"><option value="">使用目录中第一个适用模型</option></select></div><div><label for="media-output">输出</label><select id="media-output"><option value="image">生成图片</option><option value="edit">参考图改图</option><option value="video">提交视频</option></select></div></div>
+            <label for="media-prompt">创意描述</label><textarea id="media-prompt" rows="4" maxlength="20000" required placeholder="描述画面、风格、光影或镜头运动"></textarea>
+            <div class="form-grid"><div><label for="media-size">图片尺寸</label><input id="media-size" value="1024x1024" pattern="[0-9]{2,4}x[0-9]{2,4}"></div><div><label for="media-seconds">视频时长（秒）</label><input id="media-seconds" type="number" min="1" step="1" placeholder="跟随模型默认"></div></div>
+            <div><label for="media-input">图片输入（可选）</label><input id="media-input" type="file" accept="image/png,image/jpeg,image/webp"><input id="media-url" type="url" placeholder="或填写图片 HTTPS 地址；也可直接粘贴上传的 data URL"><p class="muted">改图需提供 1–8 张输入图，每张不超过 8 MiB；本地文件由浏览器编码，不自动发送或读取其他文件。</p></div>
+            <div id="media-result" class="muted" role="status"></div>
+            <div class="inline-controls"><button class="primary" type="submit">提交生成任务</button><button class="ghost small" id="media-clear" type="button">清空结果</button></div>
+          </article>
+        </form>
+        <form id="search-form" class="stack">
+          <div class="section-heading"><div><h2>联网检索</h2><p class="muted">结果作为参考，不会自动插入聊天请求。请验证引用及内容。</p></div></div>
+          <article class="card"><label for="search-query">检索内容</label><input id="search-query" maxlength="5000" required placeholder="输入要搜索的问题或关键词"><div class="inline-controls"><button class="primary" type="submit">开始检索</button></div><div id="search-result" role="status"><p class="muted">当前使用挂载地址下的 /v1/web/search 接口。</p></div></article>
+        </form>
+      </section>
+
+      <section id="tab-settings" data-panel="settings" class="panel" hidden>
+        <form id="settings-form" class="stack"><div class="section-heading"><div><h2>设置与路由</h2><p class="muted">控制上游连接与故障恢复。更改会立即保存。</p></div><button class="primary" type="submit">保存设置</button></div>
+          <article class="card"><h3>连接与重试</h3><div class="form-grid"><div><label for="proxy">HTTP 代理（可选）</label><input id="proxy" type="url" placeholder="http://127.0.0.1:7890"></div><div><label for="max-attempts">最多尝试次数</label><input id="max-attempts" type="number" min="1" max="10" required></div><div><label for="cooldown">常规冷却（秒）</label><input id="cooldown" type="number" min="0" max="3600" required></div><div><label for="rate-cooldown">限流冷却（秒）</label><input id="rate-cooldown" type="number" min="0" max="3600" required></div></div><div class="toggle-row"><label for="rotate">请求成功后轮换账号</label><input id="rotate" type="checkbox" class="toggle"></div></article>
+          <article class="card"><h3>可选功能与额度</h3><p class="muted">聊天不会产生额外功能调用。以下功能默认关闭，启用后可能消耗模型或上游积分。</p><div class="toggle-row"><label for="media-policy">媒体生成（图片／视频，可能扣积分）</label><input id="media-policy" type="checkbox" class="toggle"></div><div class="toggle-row"><label for="search-policy">智能检索（额外模型与上游消耗）</label><input id="search-policy" type="checkbox" class="toggle"></div><div class="toggle-row"><label for="search-agentic">检索返回带来源的综述</label><input id="search-agentic" type="checkbox" class="toggle"></div><div class="form-grid"><div><label for="search-sources">最多来源数</label><input id="search-sources" type="number" min="1" max="50" value="10"></div><div><label for="search-chars">综述最大字符数</label><input id="search-chars" type="number" min="1" max="100000" value="30000"></div></div></article>
+          <article class="card"><h3>自动签到（国内版非企业账号）</h3><div class="toggle-row"><label for="automatic-checkin">按北京时间自动签到</label><input id="automatic-checkin" type="checkbox" class="toggle"></div><div class="form-grid"><div><label for="checkin-hour">北京时间（时）</label><input id="checkin-hour" type="number" min="0" max="23" required></div><div><label for="checkin-minute">北京时间（分）</label><input id="checkin-minute" type="number" min="0" max="59" required></div><div><label for="checkin-retry">失败重试（分钟）</label><input id="checkin-retry" type="number" min="1" max="1440" required></div></div><p class="muted">默认关闭。签到与额度以实际上游结果为准。</p></article>
+          <article class="card"><h3>账号状态</h3><p class="muted">已登录账号的访问令牌保存在本机加密存储中，不会发送给 API 客户端。</p><div id="account-summary"></div></article>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="dialog">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="icon-button" aria-label="关闭">×</button></div>
+    <div id="dialog-body"></div>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
